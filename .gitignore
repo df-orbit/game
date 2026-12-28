@@ -1,0 +1,17 @@
+# Build artifacts
+dist/
+node_modules/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.log
+*.local
+
+# Temporary / operating-system files
+.DS_Store
+Thumbs.db
+*.tmp
+asset-parts/
+preview-*.png
