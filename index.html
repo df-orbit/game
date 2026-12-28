@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#070d1a">
+  <title>星港：余烬快递</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app on-home" id="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div>
+          <h1>星港<span> / </span>余烬快递</h1>
+          <p class="brand-sub">STAR HARBOR: ENDLESS FLIGHT</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="status-chip" id="statusChip"><span class="status-dot"></span><span id="statusText">等待出航</span></span>
+        <button class="tool-button" id="soundButton" type="button" aria-label="关闭音效" aria-pressed="false" title="音效开关"><span id="soundIcon" class="tool-glyph" aria-hidden="true">♪</span><span class="tool-label">音效</span></button>
+        <button class="tool-button touch-toggle" id="touchToggle" type="button" aria-label="显示触控操作" aria-pressed="false" title="切换触控操作"><span class="tool-glyph touch-glyph" aria-hidden="true">⊕</span><span class="tool-label">触控</span></button>
+        <button class="tool-button fullscreen-button" id="fullscreenButton" type="button" aria-label="进入全屏" title="全屏"><span class="tool-glyph" aria-hidden="true">⛶</span><span class="tool-label">全屏</span></button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="飞船状态">
+      <div class="hud-cell delivery-cell">
+        <div class="hud-head"><span class="hud-label">已交付能量</span><span class="hud-mini" id="progressText">下波目标</span></div>
+        <div class="value-row"><strong class="hud-value score-value" id="scoreValue">0</strong><span class="hud-unit"> / <span id="targetValue">12</span></span></div>
+        <div class="meter delivery-meter"><div id="progressBar"></div></div>
+      </div>
+      <div class="hud-cell cargo-cell">
+        <div class="hud-head"><span class="hud-label">货舱</span><span class="hud-symbol cargo-symbol">◆</span></div>
+        <div class="value-row"><strong class="hud-value" id="cargoValue">0</strong><span class="hud-unit"> / <span id="capacityValue">5</span></span></div>
+        <div class="cargo-pips" id="cargoPips" aria-hidden="true"></div>
+      </div>
+      <div class="hud-cell health-cell">
+        <div class="hud-head"><span class="hud-label">船体完整度</span><span class="hud-symbol health-symbol">✚</span></div>
+        <div class="value-row"><strong class="hud-value" id="healthValue">100</strong><span class="hud-unit"> / <span id="maxHealthValue">100</span></span></div>
+        <div class="meter health-meter"><div id="healthBar"></div></div>
+      </div>
+      <div class="hud-cell wave-cell">
+        <div class="hud-head"><span class="hud-label">运输波次</span><span id="waveGoal" class="hud-mini">敌机 2/12</span></div>
+        <div class="value-row"><strong class="hud-value" id="waveValue">01</strong><span class="hud-unit"> / <span id="waveMax">∞</span></span></div>
+        <div class="wave-pips" id="wavePips" aria-hidden="true"></div>
+      </div>
+      <div class="hud-cell time-cell" id="timeCell">
+        <div class="hud-head"><span class="hud-label">航行时长</span><span class="hud-symbol">◷</span></div>
+        <div class="value-row"><strong class="hud-value time-value" id="timeValue">00:00</strong></div>
+        <div class="endless-label">无时间限制</div>
+      </div>
+      <div class="hud-cell action-cell">
+        <div class="hud-head"><span class="hud-label">最高纪录</span></div>
+        <div class="value-row"><strong class="hud-value best-value" id="bestValue">0</strong><span class="hud-unit"> ◆</span></div>
+        <button class="pause-button" id="pauseButton" type="button" aria-label="暂停游戏" disabled><span aria-hidden="true">Ⅱ</span> 暂停 <kbd>Esc</kbd></button>
+      </div>
+    </section>
+
+    <section class="game-frame" id="gameFrame" aria-label="星港飞行场景">
+      <div class="frame-corner tl"></div><div class="frame-corner tr"></div><div class="frame-corner bl"></div><div class="frame-corner br"></div>
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="玩家飞船游戏画布"></canvas>
+      <div class="canvas-header" aria-hidden="true"><span>星港安全航区</span><span id="canvasWave">波次 01</span></div>
+      <div class="game-toast" id="gameToast" role="status" aria-live="polite"></div>
+      <div class="effects-bar" id="effectsBar" aria-label="当前道具能力" hidden>
+        <div class="buff-chip" data-power="magnet" id="buffMagnet" hidden><span class="power-glyph" aria-hidden="true">∩</span><div><strong>磁力场</strong><div class="buff-track"><i id="magnetBar"></i></div></div><span id="magnetTimer" class="buff-time">12s</span></div>
+        <div class="buff-chip" data-power="invincible" id="buffInvincible" hidden><span class="power-glyph" aria-hidden="true">⬡</span><div><strong>无敌</strong><div class="buff-track"><i id="invincibleBar"></i></div></div><span id="invincibleTimer" class="buff-time">8s</span></div>
+        <div class="buff-chip" data-power="boost" id="buffBoost" hidden><span class="power-glyph" aria-hidden="true">↯</span><div><strong>超载</strong><div class="buff-track"><i id="boostBar"></i></div></div><span id="boostTimer" class="buff-time">10s</span></div>
+      </div>
+
+      <div class="menu-layer" id="menuLayer">
+        <div class="home-panel" id="readyPanel" data-panel="ready">
+          <div class="home-art" aria-hidden="true"></div>
+          <div class="home-content">
+            <div class="home-mode"><span class="mode-light"></span> 无尽模式 <span class="mode-divider"></span><span class="home-english">ENDLESS FLIGHT</span></div>
+            <h2 class="home-title"><span>星港<span class="title-accent">·</span></span><span class="home-title-sub">余烬快递</span></h2>
+            <div class="home-title-rule" aria-hidden="true"></div>
+            <p class="home-description">穿越星际航道，收集余烬晶体。将能量运回星港，在无尽的海盗追击中挑战生存纪录。</p>
+            <div class="home-action">
+              <button class="primary-button launch-button" type="button" id="startButton"><span><strong>开始出航</strong><small>LAUNCH MISSION</small></span><span class="launch-arrow" aria-hidden="true">→</span></button>
+              <div class="home-record"><span>最高交付纪录</span><strong id="homeBest">0</strong><small>能量</small></div>
+            </div>
+            <div class="home-controls"><span><kbd>WASD</kbd> <kbd>↑↓←→</kbd> 移动</span><span><kbd>Space</kbd> 冲刺</span><span><kbd>Esc</kbd> 暂停</span></div>
+          </div>
+          <div class="home-powerups">
+            <div class="powerups-heading"><h3>航行道具</h3><span>靠近拾取 · 自动生效</span></div>
+            <div class="powerups-grid">
+              <div class="power-card" data-power="magnet"><div class="power-glyph" aria-hidden="true">∩</div><div><div class="power-name">磁力场 <span>12 秒</span></div><p>大范围吸引能量晶体</p></div></div>
+              <div class="power-card" data-power="invincible"><div class="power-glyph" aria-hidden="true">⬡</div><div><div class="power-name">绝对护盾 <span>8 秒</span></div><p>免疫伤害与货物掉落</p></div></div>
+              <div class="power-card" data-power="boost"><div class="power-glyph" aria-hidden="true">↯</div><div><div class="power-name">超载引擎 <span>10 秒</span></div><p>飞船移动速度 +30%</p></div></div>
+              <div class="power-card" data-power="repair"><div class="power-glyph" aria-hidden="true">✚</div><div><div class="power-name">紧急修复 <span>即时</span></div><p>恢复 25 点护盾</p></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-panel compact-panel" id="pausedPanel" data-panel="paused" hidden>
+          <div class="menu-kicker"><span></span> 航行系统待命</div>
+          <h2>航行暂停</h2>
+          <p class="menu-description">已经交付的能量和当前航行状态不会丢失。</p>
+          <div class="summary-metrics"><div><span>已交付</span><strong id="pauseScore">0</strong></div><div><span>航行时长</span><strong id="pauseTime">00:00</strong></div></div>
+          <button class="primary-button" type="button" id="resumeButton"><span>继续航行</span><span class="button-arrow" aria-hidden="true">→</span></button>
+          <button class="secondary-button" type="button" id="pauseRestartButton">重新出航</button>
+        </div>
+
+        <div class="menu-panel compact-panel result-panel" id="resultPanel" data-panel="result" hidden>
+          <div class="menu-kicker" id="resultKicker"><span></span> 任务结算</div>
+          <h2 id="resultTitle">任务结束</h2>
+          <p class="menu-description" id="resultDescription"></p>
+          <div class="summary-metrics result-metrics"><div><span>本次交付</span><strong id="resultScore">0</strong></div><div><span>最高纪录</span><strong id="resultBest">0</strong></div></div>
+          <button class="primary-button" type="button" id="restartButton"><span>再飞一班</span><span class="button-arrow" aria-hidden="true">→</span></button>
+          <button class="secondary-button" type="button" id="resultHelpButton">返回星港主界面</button>
+        </div>
+        <div class="menu-panel compact-panel" id="errorPanel" data-panel="error" hidden>
+          <div class="menu-kicker error-kicker"><span></span> 系统连接失败</div>
+          <h2>游戏加载失败</h2>
+          <p class="menu-description">请确认 game.js、style.css 和 app.js 与本页面位于同一文件夹，然后刷新页面重试。</p>
+          <button class="primary-button" type="button" id="reloadButton">重新加载</button>
+        </div>
+      </div>
+
+      <div class="touch-controls" id="touchControls" aria-label="触屏控制">
+        <div class="joystick-zone" id="joystickZone" aria-label="移动摇杆" role="group"><div class="joystick-ring"><div class="joystick-crosshair"></div><div class="joystick-thumb" id="joystickThumb"></div></div><span>方向</span></div>
+        <button class="touch-dash" type="button" id="touchDash" aria-label="冲刺"><span class="dash-lightning" aria-hidden="true">↯</span><span>冲刺</span><span class="touch-dash-state" id="touchDashState">就绪</span></button>
+      </div>
+    </section>
+
+    <footer class="control-strip" aria-label="操作说明">
+      <div class="keyboard-controls"><span class="control-label">操纵</span><div class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span class="or-label">或</span><div class="key-group"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div><span class="control-text">移动</span></div>
+      <div class="touch-hint"><span class="control-label">触屏</span><span class="control-text">摇杆移动 · 按键冲刺</span></div>
+      <div class="dash-control"><kbd>Space</kbd><span class="control-text">冲刺</span><span class="dash-ready" id="dashStatus">就绪</span></div>
+      <div class="control-tip">收集晶体 → 回到中央星港 → 交付与升级</div>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
